@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>取经阁 · 把每一部好片留在掌心</title>
+<meta name="description" content="取经阁 双端观影应用：官网内容一站直达，支持接入 Emby 媒体库，双列大卡片、搜索筛选与热搜、演员时间轴、沉浸播放器、短剧连播、片单管理与唯美写真。">
+<meta name="theme-color" content="#07070d">
+<meta property="og:title" content="取经阁 · 把每一部好片留在掌心">
+<meta property="og:description" content="双端同步的沉浸式观影体验：官网内容、Emby 媒体库、搜索筛选、演员时间轴、短剧连播与片单管理。">
+<meta property="og:image" content="icon-512.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+/* ========== 基础 ========== */
+:root{
+  --bg:#07070d; --bg2:#0c0c16; --card:rgba(255,255,255,.04); --card2:rgba(255,255,255,.065);
+  --line:rgba(255,255,255,.09); --text:#f5f5f9; --muted:#a9a9bf; --muted2:#7e7e96;
+  --brand:#FA5785; --violet:#AD6BF2; --azure:#618CFA; --gold:#FFC46B;
+  --radius:24px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+  line-height:1.65;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+::selection{background:rgba(250,87,133,.35)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.section{padding:104px 0;position:relative}
+
+/* ========== 背景光效 ========== */
+.bg-fx{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+.bg-fx i{position:absolute;border-radius:50%;filter:blur(100px);opacity:.42}
+.bg-fx .b1{width:620px;height:620px;left:-220px;top:-160px;background:#FA5785;animation:drift 22s ease-in-out infinite alternate}
+.bg-fx .b2{width:680px;height:680px;right:-260px;top:120px;background:#7a4cf0;animation:drift 26s ease-in-out infinite alternate-reverse}
+.bg-fx .b3{width:560px;height:560px;left:18%;top:52%;background:#3f6dff;opacity:.26;animation:drift 30s ease-in-out infinite alternate}
+.bg-fx .b4{width:460px;height:460px;right:8%;top:76%;background:#FA5785;opacity:.22;animation:drift 24s ease-in-out infinite alternate-reverse}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(70px,-50px) scale(1.15)}}
+.grid-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.032) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.032) 1px,transparent 1px);
+  background-size:72px 72px;
+  -webkit-mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 30%,transparent 78%);
+  mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 30%,transparent 78%);
+}
+.noise{position:fixed;inset:0;z-index:99;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");}
+.progress{position:fixed;left:0;top:0;height:2.5px;width:100%;z-index:120;background:transparent}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--violet),var(--azure));box-shadow:0 0 14px rgba(250,87,133,.8)}
+
+/* ========== 导航 ========== */
+.nav{position:fixed;left:0;right:0;top:0;z-index:110;transition:background .3s,border-color .3s,backdrop-filter .3s;border-bottom:1px solid transparent}
+.nav.scrolled{background:rgba(7,7,13,.74);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom-color:var(--line)}
+.nav-in{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;letter-spacing:.2px}
+.brand img{width:32px;height:32px;border-radius:9px;box-shadow:0 4px 18px rgba(250,87,133,.4)}
+.brand span{background:linear-gradient(100deg,#fff,#ffd7e2 70%,#dcc6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav-links{display:flex;gap:26px;font-size:13.5px;color:var(--muted)}
+.nav-links a{position:relative;transition:color .2s}
+.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1.5px;background:linear-gradient(90deg,var(--brand),var(--violet));transform:scaleX(0);transform-origin:left;transition:transform .25s}
+.nav-links a:hover{color:#fff}
+.nav-links a:hover::after{transform:scaleX(1)}
+.nav-cta{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:999px;font-size:13.5px;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,var(--brand),#e060c8 50%,var(--violet));box-shadow:0 8px 26px rgba(250,87,133,.36);transition:transform .2s,box-shadow .2s}
+.nav-cta:hover{transform:translateY(-1px);box-shadow:0 12px 32px rgba(250,87,133,.5)}
+
+/* ========== 通用文字 ========== */
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase;color:var(--brand);margin:0 0 14px}
+.eyebrow::before{content:"";width:22px;height:1.5px;background:linear-gradient(90deg,var(--brand),transparent)}
+h2.title{font-size:clamp(28px,4.2vw,46px);line-height:1.16;margin:0 0 16px;font-weight:800;letter-spacing:-.5px}
+h2.title em{font-style:normal;background:linear-gradient(100deg,#ffd9e4 0%,var(--brand) 35%,var(--violet) 70%,var(--azure) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:16px;max-width:640px;margin:0}
+.center{text-align:center}
+.center .lead{margin:0 auto}
+.center .eyebrow{justify-content:center}
+.section-head{margin-bottom:56px}
+
+/* 滚动显现 */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.d1{transition-delay:.08s}.d2{transition-delay:.16s}.d3{transition-delay:.24s}.d4{transition-delay:.32s}.d5{transition-delay:.4s}
+
+/* ========== Hero ========== */
+.hero{position:relative;padding:158px 0 0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.hero-bg{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.hero-bg img{width:100%;height:100%;object-fit:cover;opacity:.62;transform:scale(1.06);will-change:transform}
+.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,7,13,.25) 0%,rgba(7,7,13,.1) 35%,rgba(7,7,13,.78) 78%,var(--bg) 100%)}
+.hero-in{display:grid;grid-template-columns:1.06fr .94fr;gap:48px;align-items:center;width:100%;padding-bottom:66px}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:#ffd7e2;background:rgba(250,87,133,.13);border:1px solid rgba(250,87,133,.32);margin-bottom:22px;backdrop-filter:blur(8px)}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 12px var(--brand);animation:pulse 2.2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+.hero h1{font-size:clamp(40px,5.8vw,72px);line-height:1.06;margin:0 0 22px;font-weight:900;letter-spacing:-1.8px;text-shadow:0 10px 50px rgba(0,0,0,.55)}
+.hero h1 .grad{background:linear-gradient(100deg,#fff 0%,#ffd9e4 22%,var(--brand) 52%,var(--violet) 82%,var(--azure) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:17px;line-height:1.8;max-width:530px;color:#c3c3d6}
+.hero-tags{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 30px}
+.hero-tags span{display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:999px;font-size:13px;font-weight:600;color:#e9e9f5;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);backdrop-filter:blur(10px)}
+.hero-tags span i{width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--violet));box-shadow:0 0 8px var(--brand)}
+.hero-stats{display:flex;gap:34px;flex-wrap:wrap}
+.hstat strong{display:block;font-size:26px;font-weight:800;letter-spacing:-.3px;background:linear-gradient(100deg,#fff,#ffd9e4 60%,#e6d2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hstat span{font-size:12.5px;color:var(--muted2);letter-spacing:.4px}
+.hero-stage{position:relative;display:flex;justify-content:center;align-items:center;min-height:620px}
+.stage-glow{position:absolute;width:480px;height:480px;border-radius:50%;background:radial-gradient(circle,rgba(250,87,133,.5),rgba(173,107,242,.28) 45%,transparent 70%);filter:blur(34px);animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.08);opacity:1}}
+.ring{position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.08);pointer-events:none}
+.ring.r1{width:520px;height:520px}
+.ring.r2{width:650px;height:650px;border-style:dashed;border-color:rgba(255,255,255,.07);animation:spin 60s linear infinite}
+.ring.r3{width:780px;height:780px;border-color:rgba(255,255,255,.04)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chip{position:absolute;z-index:6;display:flex;align-items:center;gap:9px;padding:10px 15px;border-radius:16px;font-size:12.5px;font-weight:700;color:#fff;background:rgba(16,16,28,.72);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 16px 40px rgba(0,0,0,.45);animation:floaty2 6s ease-in-out infinite}
+.chip i{display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:linear-gradient(135deg,var(--brand),var(--violet));font-style:normal;font-size:11px;font-weight:800}
+.chip small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);letter-spacing:.2px}
+.chip.c1{left:-6px;top:14%;animation-delay:-1s}
+.chip.c2{right:-14px;top:36%;animation-delay:-3s}
+.chip.c3{left:-18px;bottom:16%;animation-delay:-2s}
+@keyframes floaty2{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+
+/* ========== 跑马灯 ========== */
+.marquee{position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(255,255,255,.025);overflow:hidden;padding:15px 0}
+.marquee-track{display:flex;width:max-content;animation:marquee 34s linear infinite}
+.marquee:hover .marquee-track{animation-play-state:paused}
+.marquee-track span{display:inline-flex;align-items:center;gap:12px;padding:0 26px;font-size:13px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.marquee-track span b{color:var(--brand);font-weight:700}
+.marquee-track span::after{content:"";width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.24);margin-left:26px}
+@keyframes marquee{to{transform:translateX(-50%)}}
+
+/* ========== 手机模型 ========== */
+.phone{position:relative;width:300px;padding:10px;border-radius:46px;background:linear-gradient(160deg,#2a2a38,#12121b 40%,#0b0b12);box-shadow:0 40px 90px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.09),inset 0 0 0 1.5px rgba(255,255,255,.06);flex:none}
+.phone::before{content:"";position:absolute;top:18px;left:50%;transform:translateX(-50%);width:88px;height:24px;border-radius:999px;background:#050508;z-index:5;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.phone::after{content:"";position:absolute;right:-3px;top:150px;width:3px;height:74px;border-radius:3px;background:linear-gradient(180deg,#333342,#1a1a25)}
+.screen{position:relative;border-radius:36px;overflow:hidden;background:#09090e;height:632px;display:flex;flex-direction:column}
+.statusbar{display:flex;justify-content:space-between;align-items:center;padding:16px 22px 4px;font-size:11px;font-weight:700;color:#fff;position:relative;z-index:4}
+.statusbar .icons{display:flex;gap:4px;align-items:center}
+.statusbar .icons i{display:block;width:14px;height:9px;border-radius:2px;border:1px solid rgba(255,255,255,.75)}
+.statusbar .icons i:first-child{width:16px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,.85) 60%,transparent 60%)}
+.statusbar .icons i:last-child{width:20px;border-radius:3px;background:rgba(255,255,255,.85);border:0}
+.phone.float{animation:floaty 7s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-16px) rotate(1.2deg)}}
+.hero-stage .phone{width:322px}
+.hero-stage .phone .screen{height:668px}
+
+/* 详情页 mock */
+.d-hero{position:relative;height:272px;margin-top:-34px;flex:none;background-size:cover;background-position:center}
+.d-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,10,.35) 0%,rgba(5,5,10,.05) 26%,rgba(9,9,14,.62) 62%,#09090e 100%)}
+.d-nav{position:relative;z-index:2;display:flex;justify-content:space-between;padding:44px 14px 0}
+.circ{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px)}
+.circ svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.d-title{position:absolute;left:0;right:0;bottom:14px;text-align:center;z-index:2;padding:0 16px}
+.d-title h3{margin:0;font-size:24px;font-weight:900;letter-spacing:.5px;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.d-title p{margin:6px 0 0;font-size:9px;color:rgba(255,255,255,.66);letter-spacing:.3px}
+.d-body{padding:12px 14px 0;flex:1;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.d-actions{display:flex;align-items:center;gap:8px}
+.d-play{flex:1;height:38px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:800;background:linear-gradient(135deg,var(--brand),#d95fc4 55%,var(--violet));box-shadow:0 8px 20px rgba(250,87,133,.4)}
+.d-play svg{width:13px;height:13px;fill:#fff}
+.d-act{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.d-act svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.d-act.on{background:rgba(250,87,133,.18);border-color:rgba(250,87,133,.5)}
+.d-desc{margin:0;font-size:9px;line-height:1.75;color:rgba(255,255,255,.56)}
+.d-stats{display:flex;gap:12px;font-size:8.5px;color:rgba(255,255,255,.7)}
+.d-stats b{color:var(--gold)}
+.d-sec h4{margin:0;font-size:11.5px;font-weight:800}
+.d-actors{display:flex;gap:10px}
+.d-actor{display:flex;flex-direction:column;align-items:center;gap:4px;width:42px}
+.d-actor img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(255,255,255,.16)}
+.d-actor span{font-size:7.5px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42px}
+.d-tags{display:flex;gap:5px;flex-wrap:wrap}
+.d-tags span{padding:3px 8px;border-radius:999px;font-size:7.5px;color:rgba(255,255,255,.68);background:rgba(255,255,255,.07)}
+.d-rel{display:flex;gap:8px}
+.d-card{flex:1;min-width:0}
+.d-card .pic{height:56px;border-radius:9px;background-size:cover;background-position:center;border:1px solid rgba(255,255,255,.08)}
+.d-card h5{margin:5px 0 2px;font-size:8.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-card p{margin:0;font-size:7px;color:rgba(255,255,255,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 演员页 mock */
+.actor-screen{position:relative;height:100%;display:flex;flex-direction:column;overflow:hidden;background:#09090e}
+.actor-banner{position:absolute;left:0;right:0;top:0;height:214px;background-size:cover;background-position:center 28%}
+.actor-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,9,14,.15),rgba(9,9,14,.55) 58%,#09090e 100%)}
+.actor-content{position:relative;z-index:2;padding:64px 16px 0;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.actor-av{width:70px;height:70px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.75);box-shadow:0 10px 26px rgba(0,0,0,.5)}
+.actor-content h3{margin:9px 0 2px;font-size:17px;font-weight:900}
+.actor-content .sub{font-size:8px;color:rgba(255,255,255,.5);letter-spacing:.4px}
+.actor-nums{display:flex;gap:22px;margin:12px 0 12px}
+.actor-nums div{text-align:center}
+.actor-nums b{display:block;font-size:13px;font-weight:800;background:linear-gradient(100deg,#fff,#ffd9e4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.actor-nums span{font-size:7px;color:rgba(255,255,255,.45)}
+.actor-tabs{display:flex;gap:16px;font-size:9px;color:rgba(255,255,255,.45);margin-bottom:10px}
+.actor-tabs b{color:#fff;position:relative}
+.actor-tabs b::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--brand),var(--violet))}
+.actor-list{width:100%;display:flex;flex-direction:column;gap:8px}
+.actor-row{display:flex;gap:9px;align-items:center;padding:7px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06)}
+.actor-row img{width:44px;height:32px;border-radius:7px;object-fit:cover;flex:none}
+.actor-row h5{margin:0;font-size:10.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actor-row p{margin:2px 0 0;font-size:7.5px;color:rgba(255,255,255,.45)}
+.actor-row .yr{margin-left:auto;font-size:7.5px;color:rgba(255,255,255,.35);flex:none}
+
+/* 分类页 mock */
+.cat-screen{height:100%;display:flex;flex-direction:column;background:#09090e;padding:46px 12px 0;overflow:hidden}
+.cat-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cat-head h3{margin:0;font-size:17px;font-weight:900}
+.cat-search{height:30px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;padding:0 12px;font-size:8.5px;color:rgba(255,255,255,.4);gap:6px;margin-bottom:10px}
+.cat-chips{display:flex;gap:5px;margin-bottom:11px;flex-wrap:wrap}
+.cat-chips span{padding:4px 9px;border-radius:999px;font-size:8px;color:rgba(255,255,255,.55);background:rgba(255,255,255,.06)}
+.cat-chips span.on{color:#fff;background:linear-gradient(135deg,var(--brand),var(--violet))}
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.cat-card .poster{height:92px;border-radius:11px;overflow:hidden;border:1px solid rgba(255,255,255,.07);position:relative}
+.cat-card .poster img{width:100%;height:100%;object-fit:cover}
+.cat-card .poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.6))}
+.cat-card h5{margin:5px 0 2px;font-size:9px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-card .actor{font-size:7px;color:rgba(255,255,255,.48);padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.06);display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 播放器 mock */
+.player-screen{height:100%;background:#050508;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.p-video{position:relative;height:200px;margin-top:30px;background-size:cover;background-position:center;flex:none}
+.p-video::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.1) 40%,rgba(0,0,0,.75))}
+.p-top{position:absolute;z-index:2;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#fff}
+.p-top b{font-weight:700;opacity:.9}
+.p-badge{padding:2px 7px;border-radius:6px;font-size:8px;font-weight:800;background:linear-gradient(135deg,var(--brand),var(--violet))}
+.p-center{position:absolute;z-index:2;inset:0;display:grid;place-items:center}
+.p-center i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(6px)}
+.p-center svg{width:18px;height:18px;fill:#fff;margin-left:2px}
+.p-bottom{position:absolute;z-index:2;left:12px;right:12px;bottom:10px}
+.p-bar{height:3px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden;margin-bottom:7px}
+.p-bar i{display:block;width:38%;height:100%;background:linear-gradient(90deg,var(--brand),var(--violet))}
+.p-ctrl{display:flex;align-items:center;justify-content:space-between;font-size:8px;color:rgba(255,255,255,.82)}
+.p-ctrl b{padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.14);font-weight:700}
+.p-info{padding:12px 14px 0}
+.p-info h3{margin:0;font-size:15px;font-weight:800}
+.p-info p{margin:4px 0 0;font-size:8px;color:rgba(255,255,255,.48)}
+.p-eps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px 14px 0}
+.p-eps span{display:grid;place-items:center;height:28px;border-radius:8px;font-size:8px;color:rgba(255,255,255,.6);background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.06)}
+.p-eps span.on{color:#fff;background:linear-gradient(135deg,rgba(250,87,133,.85),rgba(173,107,242,.85));border-color:transparent}
+.p-eps span.lock{opacity:.4}
+
+/* 底部导航条 */
+.tabbar{display:flex;justify-content:space-around;align-items:center;padding:10px 8px 14px;margin-top:auto;border-top:1px solid rgba(255,255,255,.06);font-size:7px;color:rgba(255,255,255,.4)}
+.tabbar div{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabbar i{width:14px;height:14px;border-radius:5px;background:rgba(255,255,255,.16)}
+.tabbar div.on{color:#fff}
+.tabbar div.on i{background:linear-gradient(135deg,var(--brand),var(--violet));box-shadow:0 0 10px rgba(250,87,133,.6)}
+
+/* ========== 亮点 bento ========== */
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.fcard{position:relative;grid-column:span 2;padding:26px 24px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025));border:1px solid var(--line);overflow:hidden;transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .35s,box-shadow .35s;min-height:198px}
+.fcard::before{content:"";position:absolute;inset:0;opacity:0;transition:opacity .35s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(250,87,133,.16),transparent 62%);pointer-events:none}
+.fcard:hover{transform:translateY(-5px);border-color:rgba(250,87,133,.34);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.fcard:hover::before{opacity:1}
+.fcard.wide{grid-column:span 4}
+.fcard.half{grid-column:span 3}
+.ficon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;margin-bottom:18px;background:linear-gradient(135deg,rgba(250,87,133,.22),rgba(173,107,242,.18));border:1px solid rgba(255,255,255,.12)}
+.ficon svg{width:22px;height:22px;fill:none;stroke:#ffd3e1;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fcard h3{margin:0 0 8px;font-size:17.5px;font-weight:800;letter-spacing:-.2px}
+.fcard p{margin:0;font-size:13.5px;line-height:1.75;color:var(--muted)}
+.fcard .mini-row{display:flex;gap:8px;margin-top:16px}
+.fcard .mini-row img{width:58px;height:78px;border-radius:10px;object-fit:cover;border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 22px rgba(0,0,0,.4)}
+.fcard .mini-row img:nth-child(2){transform:translateY(8px)}
+.fcard .mini-row img:nth-child(3){transform:translateY(-4px)}
+.fcard .stat-big{position:absolute;right:22px;top:18px;font-size:46px;font-weight:900;letter-spacing:-2px;line-height:1;background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(250,87,133,.18));-webkit-background-clip:text;background-clip:text;color:transparent;pointer-events:none}
+.fcard .tagline{display:inline-flex;margin-top:16px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;color:#ffd3e1;background:rgba(250,87,133,.12);border:1px solid rgba(250,87,133,.25)}
+
+/* ========== 展示区 ========== */
+.showcase{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center}
+.showcase + .showcase{margin-top:110px}
+.showcase.rev .copy{order:2}
+.showcase.rev .visual{order:1}
+.showcase .visual{position:relative;display:flex;justify-content:center;align-items:center;min-height:660px}
+.showcase .visual .glow{position:absolute;width:420px;height:420px;border-radius:50%;filter:blur(70px);opacity:.42;background:radial-gradient(circle,var(--brand),transparent 68%)}
+.showcase.rev .visual .glow{background:radial-gradient(circle,var(--violet),transparent 68%)}
+.showcase .phone{width:306px}
+.showcase .phone .screen{height:644px}
+.points{display:flex;flex-direction:column;gap:16px;margin-top:30px}
+.point{display:flex;gap:14px;align-items:flex-start}
+.point .num{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;font-size:13px;font-weight:800;color:#ffd3e1;background:linear-gradient(135deg,rgba(250,87,133,.2),rgba(173,107,242,.16));border:1px solid rgba(255,255,255,.11)}
+.point h4{margin:2px 0 3px;font-size:15px;font-weight:800}
+.point p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.72}
+.copy .quote{margin-top:30px;padding:16px 20px;border-radius:16px;border-left:3px solid var(--brand);background:rgba(250,87,133,.07);font-size:13.5px;color:#d9d9ea;line-height:1.75}
+
+/* ========== 海报墙 ========== */
+.wall{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.wall-card{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:2/3;border:1px solid rgba(255,255,255,.09);box-shadow:0 18px 44px rgba(0,0,0,.45);transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s,border-color .45s;cursor:pointer}
+.wall-card img{width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.wall-card:nth-child(even){margin-top:28px}
+.wall-card:hover{transform:translateY(-10px);border-color:rgba(250,87,133,.45);box-shadow:0 30px 70px rgba(0,0,0,.62),0 0 40px rgba(250,87,133,.18)}
+.wall-card:hover img{transform:scale(1.08)}
+.wall-info{position:absolute;left:0;right:0;bottom:0;padding:36px 14px 13px;background:linear-gradient(180deg,transparent,rgba(5,5,10,.9));opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
+.wall-card:hover .wall-info{opacity:1;transform:none}
+.wall-info h4{margin:0 0 3px;font-size:13.5px;font-weight:800}
+.wall-info p{margin:0;font-size:11px;color:rgba(255,255,255,.62)}
+.wall-badge{position:absolute;left:10px;top:10px;padding:3px 8px;border-radius:8px;font-size:10px;font-weight:800;color:#fff;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px)}
+
+/* ========== 界面一览 ========== */
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:44px 26px}
+.gitem{display:flex;flex-direction:column;align-items:center;gap:20px}
+.gitem .phone{width:236px;padding:8px;border-radius:38px;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.gitem:hover .phone{transform:translateY(-8px) rotate(-.6deg)}
+.gitem .phone::before{top:14px;width:64px;height:18px}
+.gitem .phone::after{display:none}
+.gitem .screen{height:486px;border-radius:31px}
+.gcap{text-align:center}
+.gcap h4{margin:0 0 4px;font-size:15px;font-weight:800}
+.gcap p{margin:0;font-size:12.5px;color:var(--muted2);max-width:250px}
+.mini{height:100%;background:#09090e;display:flex;flex-direction:column;padding:0 12px 12px;overflow:hidden}
+.mini-head{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}
+.mini-head b{font-size:12px;font-weight:800}
+.mini-head span{font-size:8px;color:rgba(255,255,255,.4)}
+.mini-chips{display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap}
+.mini-chips span{padding:3px 8px;border-radius:999px;font-size:7.5px;color:rgba(255,255,255,.55);background:rgba(255,255,255,.06)}
+.mini-chips span.on{color:#fff;background:linear-gradient(135deg,var(--brand),var(--violet))}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini-card .p{height:76px;border-radius:10px;overflow:hidden;position:relative;border:1px solid rgba(255,255,255,.07)}
+.mini-card .p img{width:100%;height:100%;object-fit:cover}
+.mini-card h6{margin:5px 0 1px;font-size:8.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-card p{margin:0;font-size:7px;color:rgba(255,255,255,.42);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hot-list{display:flex;flex-direction:column;gap:8px}
+.hot-row{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06)}
+.hot-row b{font-size:9px;font-weight:900;color:var(--brand);width:12px}
+.hot-row img{width:34px;height:26px;border-radius:6px;object-fit:cover;flex:none}
+.hot-row span{font-size:9px;font-weight:600;color:#fff;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hot-row i{font-size:7px;font-style:normal;color:rgba(255,255,255,.35)}
+.lib-row{display:flex;gap:9px;align-items:center;padding:8px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);margin-bottom:8px}
+.lib-row img{width:48px;height:36px;border-radius:8px;object-fit:cover;flex:none}
+.lib-row h6{margin:0;font-size:9px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-row p{margin:2px 0 0;font-size:7px;color:rgba(255,255,255,.42);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-row .bar{height:3px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:5px;overflow:hidden}
+.lib-row .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--violet))}
+.post-row{display:flex;gap:9px;padding:9px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);margin-bottom:9px}
+.post-row img{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
+.post-row h6{margin:0;font-size:9px;font-weight:700;color:#fff}
+.post-row p{margin:2px 0 6px;font-size:7.5px;color:rgba(255,255,255,.5);line-height:1.5}
+.post-imgs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.post-imgs img{width:100%;height:42px;object-fit:cover;border-radius:5px}
+
+/* ========== 设计细节 ========== */
+.pills{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:10px}
+.pills span{padding:10px 20px;border-radius:999px;font-size:13.5px;font-weight:600;color:#e6e6f2;background:rgba(255,255,255,.045);border:1px solid var(--line);transition:border-color .25s,background .25s,transform .25s}
+.pills span:hover{border-color:rgba(250,87,133,.45);background:rgba(250,87,133,.09);transform:translateY(-2px)}
+.principles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:48px}
+.principle{padding:28px 26px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid var(--line)}
+.principle b{display:block;font-size:15px;font-weight:800;margin-bottom:8px;background:linear-gradient(100deg,#fff,#ffd3e1 60%,#dcc6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.principle p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.75}
+
+/* ========== 版本历程 ========== */
+.timeline{position:relative;max-width:860px;margin:0 auto;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;border-radius:2px;background:linear-gradient(180deg,var(--brand),var(--violet) 45%,var(--azure) 80%,transparent)}
+.tl-item{position:relative;padding:0 0 34px 22px}
+.tl-item:last-child{padding-bottom:0}
+.tl-item::before{content:"";position:absolute;left:-27px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2.5px solid var(--brand);box-shadow:0 0 0 4px rgba(250,87,133,.14)}
+.tl-item .ver{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.6px;color:var(--brand);margin-bottom:4px}
+.tl-item .ver em{font-style:normal;font-size:11px;font-weight:600;color:var(--muted2);letter-spacing:0}
+.tl-item h4{margin:0 0 5px;font-size:16.5px;font-weight:800}
+.tl-item p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.75}
+
+/* ========== 结尾品牌卡 ========== */
+.brand-card{position:relative;border-radius:32px;padding:70px 48px;overflow:hidden;text-align:center;border:1px solid rgba(255,255,255,.1);background:#0b0a16}
+.brand-card .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;z-index:0}
+.brand-card::after{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse 70% 80% at 50% 40%,rgba(10,8,22,.35),rgba(7,7,13,.86))}
+.brand-card > *:not(.bgimg){position:relative;z-index:2}
+.brand-card img.app{width:88px;height:88px;border-radius:22px;margin:0 auto 22px;box-shadow:0 22px 54px rgba(250,87,133,.45),0 0 0 1px rgba(255,255,255,.12)}
+.brand-card h2{font-size:clamp(28px,4vw,42px);font-weight:900;letter-spacing:-.8px;margin:0 0 12px;line-height:1.18}
+.brand-card h2 em{font-style:normal;background:linear-gradient(100deg,#ffd9e4,var(--brand) 40%,var(--violet) 75%,var(--azure));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-card p{margin:0 auto 30px;color:#c3c3d6;font-size:15px;max-width:560px;line-height:1.8}
+.brand-meta{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.brand-meta span{padding:8px 16px;border-radius:999px;font-size:12.5px;font-weight:600;color:#e9e9f5;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);backdrop-filter:blur(10px)}
+
+.brand-tg{margin-top:26px}
+.tg-btn{display:inline-flex;align-items:center;gap:10px;padding:13px 24px;border-radius:999px;font-size:14.5px;font-weight:800;color:#fff;
+  background:linear-gradient(135deg,#2AABEE,#229ED9 55%,#1c8bc4);box-shadow:0 14px 34px rgba(42,171,238,.38),inset 0 1px 0 rgba(255,255,255,.3);
+  transition:transform .2s,box-shadow .2s}
+.tg-btn:hover{transform:translateY(-2px);box-shadow:0 18px 42px rgba(42,171,238,.52)}
+.tg-btn svg{width:19px;height:19px;flex:none}
+.tg-btn small{font-size:12px;font-weight:600;opacity:.82;letter-spacing:.2px}
+.foot-tg{margin-top:8px;font-size:12.5px;color:var(--muted2)}
+.foot-tg a{color:#5cc4f2;border-bottom:1px solid rgba(92,196,242,.35);transition:color .2s,border-color .2s}
+.foot-tg a:hover{color:#8fd8f8;border-color:#8fd8f8}
+
+/* ========== 页脚 ========== */
+.footer{padding:54px 0 64px;text-align:center;color:var(--muted2);font-size:12.5px}
+.footer .flogo{display:inline-flex;align-items:center;gap:8px;font-weight:800;color:#e9e9f5;margin-bottom:12px;font-size:14px}
+.footer .flogo img{width:24px;height:24px;border-radius:7px}
+.footer small{display:block;margin-top:8px;font-size:11.5px;color:rgba(255,255,255,.28);max-width:560px;margin-left:auto;margin-right:auto;line-height:1.7}
+
+/* ========== 响应式 ========== */
+@media (max-width:1024px){
+  .bento{grid-template-columns:repeat(4,1fr)}
+  .fcard{grid-column:span 2}
+  .fcard.wide{grid-column:span 4}
+  .fcard.half{grid-column:span 2}
+  .wall{grid-template-columns:repeat(3,1fr)}
+  .gallery{grid-template-columns:repeat(2,1fr)}
+  .hero-in{grid-template-columns:1fr;gap:44px;padding-top:20px}
+  .hero-stage{min-height:560px}
+  .hero{padding-top:128px}
+  .showcase{grid-template-columns:1fr;gap:48px}
+  .showcase .visual{order:-1;min-height:600px}
+  .showcase.rev .visual{order:-1}
+  .showcase.rev .copy{order:2}
+  .principles{grid-template-columns:1fr}
+  .chip.c1{left:2%}.chip.c2{right:2%}.chip.c3{left:4%}
+}
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  .section{padding:76px 0}
+  .nav-links{display:none}
+  .nav-in{padding:12px 18px}
+  .bento{grid-template-columns:1fr}
+  .fcard,.fcard.wide,.fcard.half{grid-column:span 1}
+  .wall{grid-template-columns:repeat(2,1fr);gap:12px}
+  .wall-card:nth-child(even){margin-top:16px}
+  .gallery{grid-template-columns:1fr;gap:42px}
+  .gitem .phone{width:250px}
+  .gitem .screen{height:510px}
+  .hero{padding-top:104px}
+  .hero h1{letter-spacing:-.8px}
+  .hero-stats{gap:20px}
+  .ring,.chip{display:none}
+  .hero-stage{min-height:520px}
+  .hero-stage .phone{width:282px}
+  .hero-stage .phone .screen{height:604px}
+  .brand-card{padding:48px 22px;border-radius:26px}
+  .timeline{padding-left:22px}
+  .tl-item{padding-left:16px}
+  .nav-cta{padding:8px 14px;font-size:12.5px}
+  .marquee-track span{padding:0 18px;font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="progress"><i id="bar"></i></div>
+<div class="bg-fx" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="noise" aria-hidden="true"></div>
+
+<!-- ================= 导航 ================= -->
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top">
+      <img src="icon-512.png" alt="取经阁">
+      <span>取经阁</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#highlights">亮点</a>
+      <a href="#detail">详情页</a>
+      <a href="#actor">演员</a>
+      <a href="#wall">片库</a>
+      <a href="#emby">Emby</a>
+      <a href="#gallery">界面</a>
+      <a href="#timeline">历程</a>
+    </nav>
+    <a class="nav-cta" href="#highlights">探索亮点
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ================= Hero ================= -->
+<section class="hero">
+  <div class="hero-bg" aria-hidden="true"><img id="heroBg" src="art-hero.svg" alt=""></div>
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <span class="badge"><i class="dot"></i>双端同步 · 全新详情页 · v4.3.32</span>
+      <h1>把每一部好片，<br><span class="grad">留在掌心。</span></h1>
+      <p class="lead">取经阁 是一款为影迷打磨的双端观影应用：官网内容一站直达，同时支持接入你自己的 Emby 媒体库。双列大卡片、搜索筛选与热搜、演员时间轴、沉浸播放器、短剧连播、片单管理，全部装进一块屏幕里。</p>
+      <div class="hero-tags">
+        <span><i></i>iOS &amp; Android 双端</span>
+        <span><i></i>4K 原画 · 高码率</span>
+        <span><i></i>零广告干扰</span>
+        <span><i></i>Emby 媒体库接入</span>
+        <span><i></i>深色沉浸界面</span>
+      </div>
+      <div class="hero-stats">
+        <div class="hstat"><strong>双端</strong><span>iOS / Android 同步</span></div>
+        <div class="hstat"><strong>4K</strong><span>画质与最高码率</span></div>
+        <div class="hstat"><strong>20+</strong><span>频道 · 板块 · 标签</span></div>
+        <div class="hstat"><strong>0 广告</strong><span>纯净观影界面</span></div>
+      </div>
+    </div>
+
+    <div class="hero-stage" aria-hidden="true">
+      <div class="stage-glow"></div>
+      <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+      <div class="phone float">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="icons"><i></i><i></i><i></i></span></div>
+          <div class="d-hero" style="background-image:url('poster-01.svg')">
+            <div class="d-nav">
+              <span class="circ"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></span>
+              <span class="circ"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0 4 4m-4-4L8 8M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg></span>
+            </div>
+            <div class="d-title"><h3>午夜光影</h3><p>2026-12-12 · 剧情 · 1小时49分</p></div>
+          </div>
+          <div class="d-body">
+            <div class="d-actions">
+              <div class="d-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>立即播放</div>
+              <span class="d-act on"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg></span>
+              <span class="d-act"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+              <span class="d-act"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
+            </div>
+            <p class="d-desc">夜色落下，故事才刚刚开始。一段关于光影、城市与重逢的夜晚，在镜头里慢慢展开，等你按下播放键。</p>
+            <div class="d-stats"><span><b>★</b> 8.9</span><span>▶ 12.4w</span><span>♥ 3.6w</span></div>
+            <div class="d-sec"><h4>演员</h4></div>
+            <div class="d-actors">
+              <div class="d-actor"><img src="avatar-1.svg" alt=""><span>林晚</span></div>
+              <div class="d-actor"><img src="avatar-2.svg" alt=""><span>苏念</span></div>
+              <div class="d-actor"><img src="avatar-3.svg" alt=""><span>江屿</span></div>
+              <div class="d-actor"><img src="avatar-4.svg" alt=""><span>陈曦</span></div>
+              <div class="d-actor"><img src="avatar-5.svg" alt=""><span>周舟</span></div>
+            </div>
+            <div class="d-tags"><span>剧情</span><span>都市</span><span>精选</span><span>4K</span><span>夜景</span></div>
+            <div class="d-sec"><h4>相似作品</h4></div>
+            <div class="d-rel">
+              <div class="d-card"><div class="pic" style="background-image:url('poster-02.svg')"></div><h5>晚风来信</h5><p>★ 8.6 · 2026-12-08</p></div>
+              <div class="d-card"><div class="pic" style="background-image:url('poster-06.svg')"></div><h5>城市微光</h5><p>★ 8.4 · 2026-12-03</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="chip c1"><i>4K</i><div>原画级画质<small>自动匹配最高码率</small></div></div>
+      <div class="chip c2"><i>双</i><div>双列大卡片<small>信息密度刚刚好</small></div></div>
+      <div class="chip c3"><i>播</i><div>沉浸式播放<small>记忆进度 · 自动转屏</small></div></div>
+    </div>
+  </div>
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span><b>官网内容</b> 一站直达</span><span><b>双列大卡片</b> 浏览更顺手</span><span><b>搜索筛选</b> 与热搜榜</span><span><b>演员时间轴</b> 作品一目了然</span><span><b>沉浸播放器</b> 4K · 倍速 · 选集</span><span><b>短剧连播</b> 自动下一集</span><span><b>我的片单</b> 收藏与历史</span><span><b>唯美写真</b> 高清图集</span><span><b>Emby 支持</b> 自有媒体库直连</span><span><b>Telegram</b> 群聊 @qujinge</span>
+      <span><b>官网内容</b> 一站直达</span><span><b>双列大卡片</b> 浏览更顺手</span><span><b>搜索筛选</b> 与热搜榜</span><span><b>演员时间轴</b> 作品一目了然</span><span><b>沉浸播放器</b> 4K · 倍速 · 选集</span><span><b>短剧连播</b> 自动下一集</span><span><b>我的片单</b> 收藏与历史</span><span><b>唯美写真</b> 高清图集</span><span><b>Emby 支持</b> 自有媒体库直连</span><span><b>Telegram</b> 群聊 @qujinge</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 亮点 ================= -->
+<section class="section" id="highlights">
+  <div class="wrap">
+    <div class="section-head center reveal">
+      <p class="eyebrow">Highlights</p>
+      <h2 class="title">好看，是基本功。<em>耐看</em>，是硬实力。</h2>
+      <p class="lead">从打开首页到按下播放，每一处交互都围绕「更快找到、更舒服地看完」重新设计。十二项核心体验，双端保持一致。</p>
+    </div>
+
+    <div class="bento">
+      <article class="fcard wide reveal">
+        <span class="stat-big">01</span>
+        <div class="ficon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 20V9"/></svg></div>
+        <h3>官网内容，一站直达</h3>
+        <p>首页推荐、频道板块、分类标签与专题内容完整接入，打开应用就是熟悉的内容库，不用在浏览器和 App 之间来回切换。双列大卡片让封面、标题、演员与更新时间同时可见，滑动浏览更顺手。</p>
+        <span class="tagline">首页 · 频道 · 分类 · 专题</span>
+      </article>
+
+      <article class="fcard reveal d1">
+        <span class="stat-big">02</span>
+        <div class="ficon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg></div>
+        <h3>搜索筛选与热搜</h3>
+        <p>关键词搜索配合分类、排序筛选，热搜榜直接呈现大家都在看的内容，快速锁定想看的片子。</p>
+      </article>
+
+      <article class="fcard reveal d2">
+        <span class="stat-big">03</span>
+        <div class="ficon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+        <h3>演员时间轴主页</h3>
+        <p>点击演员头像进入个人主页，资料、作品时间轴按年份排列，一眼看清作品脉络。</p>
+      </article>
+
+      <article class="fcard reveal">
+        <span class="stat-big">04</span>
+        <div class="ficon"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></div>
+        <h3>沉浸式播放器</h3>
+        <p>支持 4K 原画与最高码率、倍速播放、选集切换、自动横屏与播放进度记忆，进出详情不打断观影节奏。</p>
+      </article>
+
+      <article class="fcard reveal d1">
+        <span class="stat-big">05</span>
+        <div class="ficon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><path d="m17 15 3 3-3 3"/></svg></div>
+        <h3>短剧自动连播</h3>
+        <p>短剧分集扁平排列，跨分组也能自动衔接下一集，窝在沙发里一口气追完不用手动点。</p>
+      </article>
+
+      <article class="fcard reveal d2">
+        <span class="stat-big">06</span>
+        <div class="ficon"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg></div>
+        <h3>我的片单与历史</h3>
+        <p>收藏、观看历史集中管理，支持拖动排序与一键清空确认，常看的内容永远排在最顺手的位置。</p>
+      </article>
+
+      <article class="fcard reveal">
+        <span class="stat-big">07</span>
+        <div class="ficon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4 4 3 3-2 4 3"/></svg></div>
+        <h3>唯美写真图集</h3>
+        <p>高清写真按主题与模特分类浏览，大图预览、流畅缩放与收藏，把喜欢的光影慢慢看完。</p>
+      </article>
+
+      <article class="fcard reveal d1">
+        <span class="stat-big">08</span>
+        <div class="ficon"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div>
+        <h3>社区与创作者</h3>
+        <p>社区动态支持图文与多图卡片，创作者主页聚合简介、照片与作品，发现内容背后的有趣灵魂。</p>
+      </article>
+
+      <article class="fcard reveal d2">
+        <span class="stat-big">09</span>
+        <div class="ficon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></div>
+        <h3>双端体验对齐</h3>
+        <p>iOS 与 Android 功能同步迭代，界面语言一致，换设备也能无缝接上自己的片单与习惯。</p>
+      </article>
+
+      <article class="fcard reveal d3">
+        <span class="stat-big">10</span>
+        <div class="ficon"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5-.4-.9-.9-.9H17a3 3 0 0 1-3-3V4c0-.6-.4-1-1-1z"/></svg></div>
+        <h3>深色沉浸界面</h3>
+        <p>纯黑底色配品牌粉紫渐变，夜间观影不刺眼，海报色彩更通透，细节经得起放大细看。</p>
+      </article>
+
+      <article class="fcard reveal d4">
+        <span class="stat-big">11</span>
+        <div class="ficon"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg></div>
+        <h3>细节打磨到位</h3>
+        <p>全屏流光骨架屏、失败重试与错误定位、左缘滑动返回……那些用起来「顺手」的瞬间，都来自反复打磨。</p>
+      </article>
+
+      <article class="fcard half reveal d4">
+        <span class="stat-big">12</span>
+        <div class="ficon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/><circle cx="17" cy="15" r="2.2"/></svg></div>
+        <h3>Emby 媒体库接入</h3>
+        <p>除了官网内容，还可以接入自己的 Emby 服务器：填写地址与账号即可在应用内浏览媒体库，电影、剧集海报墙与继续观看一应俱全，播放记录与官网内容各自独立、互不打扰。</p>
+        <span class="tagline">自有片库 · 双端可用</span>
+      </article>
+
+      <article class="fcard half reveal d5">
+        <div class="ficon"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.2-9A5.2 5.2 0 0 1 12 6.5 5.2 5.2 0 0 1 21.2 12C19 16.6 12 21 12 21z"/></svg></div>
+        <h3>持续更新，越用越顺</h3>
+        <p>从详情页重构到全屏骨架流光，每一次版本都在解决真实使用中的小别扭。你的反馈，就是下一个版本的起点。</p>
+        <div class="mini-row"><img src="poster-01.svg" alt=""><img src="poster-03.svg" alt=""><img src="poster-05.svg" alt=""></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 详情页 ================= -->
+<section class="section" id="detail" style="padding-top:30px">
+  <div class="wrap">
+    <div class="showcase">
+      <div class="visual reveal">
+        <div class="glow"></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="statusbar"><span>9:41</span><span class="icons"><i></i><i></i><i></i></span></div>
+            <div class="d-hero" style="background-image:url('poster-03.svg')">
+              <div class="d-nav">
+                <span class="circ"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></span>
+                <span class="circ"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0 4 4m-4-4L8 8M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg></span>
+              </div>
+              <div class="d-title"><h3>雾色将明</h3><p>2026-12-10 · 剧情 · 2小时06分</p></div>
+            </div>
+            <div class="d-body">
+              <div class="d-actions">
+                <div class="d-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>立即播放</div>
+                <span class="d-act on"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg></span>
+                <span class="d-act"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                <span class="d-act"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
+              </div>
+              <p class="d-desc">清晨的雾还没散，故事已经启程。关于选择、告别与重新出发的一段旅程，在缓慢推进的镜头里展开，等你按下播放键。</p>
+              <div class="d-stats"><span><b>★</b> 9.1</span><span>▶ 18.2w</span><span>♥ 5.1w</span></div>
+              <div class="d-sec"><h4>演员</h4></div>
+              <div class="d-actors">
+                <div class="d-actor"><img src="avatar-3.svg" alt=""><span>江屿</span></div>
+                <div class="d-actor"><img src="avatar-1.svg" alt=""><span>林晚</span></div>
+                <div class="d-actor"><img src="avatar-5.svg" alt=""><span>周舟</span></div>
+                <div class="d-actor"><img src="avatar-2.svg" alt=""><span>苏念</span></div>
+              </div>
+              <div class="d-tags"><span>剧情</span><span>文艺</span><span>精选</span><span>4K</span></div>
+              <div class="d-sec"><h4>相似作品</h4></div>
+              <div class="d-rel">
+                <div class="d-card"><div class="pic" style="background-image:url('poster-04.svg')"></div><h5>潮汐之间</h5><p>★ 8.7 · 2026-12-05</p></div>
+                <div class="d-card"><div class="pic" style="background-image:url('poster-05.svg')"></div><h5>霓虹尽头</h5><p>★ 8.5 · 2026-11-28</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="copy reveal d1">
+        <p class="eyebrow">Detail Page</p>
+        <h2 class="title">全新详情页，<br>让<em>每一帧</em>都值得停留。</h2>
+        <p class="lead">参考影院级视觉层次重新设计：满幅海报自然过渡到内容区，标题居中成为视觉焦点，关键操作触手可及，往下滑就是完整的影片信息。</p>
+        <div class="points">
+          <div class="point"><span class="num">01</span><div><h4>满幅海报 + 居中大标题</h4><p>海报铺满顶部并渐隐融入深色背景，片名、年份、类型与时长居中排布，第一眼就有主角感。</p></div></div>
+          <div class="point"><span class="num">02</span><div><h4>渐变播放胶囊 + 圆形操作键</h4><p>主按钮使用品牌渐变并带柔和光晕，收藏、历史、预览三个圆形键等距排开，单手也能轻松点到。</p></div></div>
+          <div class="point"><span class="num">03</span><div><h4>数据行与可展开简介</h4><p>评分、播放量与点赞数一目了然；简介默认收起四行，长文可展开全文，不占满整屏。</p></div></div>
+          <div class="point"><span class="num">04</span><div><h4>圆形演员头像与相似作品横卡</h4><p>演员头像横滑可点，直达演员主页；相似作品用 16:9 横卡呈现，封面、评分、日期与简介一屏看完。</p></div></div>
+          <div class="point"><span class="num">05</span><div><h4>整页流光骨架屏</h4><p>加载时骨架占位铺满整屏，流光从海报一路扫到相似作品，等待过程也不再割裂。</p></div></div>
+        </div>
+        <div class="quote">“详情页不是信息的堆叠，而是一场观影的序幕。我们希望你在按下播放之前，就已经对这部片子有了期待。”</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 演员主页 ================= -->
+<section class="section" id="actor" style="padding-top:20px">
+  <div class="wrap">
+    <div class="showcase rev">
+      <div class="visual reveal">
+        <div class="glow"></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="actor-screen">
+              <div class="actor-banner" style="background-image:url('poster-03.svg')"></div>
+              <div class="actor-content">
+                <img class="actor-av" src="avatar-1.svg" alt="">
+                <h3>林晚</h3>
+                <p class="sub">演员 · 模特 · 作品 24 部</p>
+                <div class="actor-nums">
+                  <div><b>24</b><span>作品</span></div>
+                  <div><b>8.6</b><span>均分</span></div>
+                  <div><b>36.8w</b><span>关注</span></div>
+                </div>
+                <div class="actor-tabs"><span>作品</span><b>时间轴</b><span>简介</span><span>照片</span></div>
+                <div class="actor-list">
+                  <div class="actor-row"><img src="poster-01.svg" alt=""><div><h5>午夜光影</h5><p>剧情 · 1小时49分</p></div><span class="yr">2026</span></div>
+                  <div class="actor-row"><img src="poster-04.svg" alt=""><div><h5>潮汐之间</h5><p>文艺 · 1小时58分</p></div><span class="yr">2025</span></div>
+                  <div class="actor-row"><img src="poster-02.svg" alt=""><div><h5>晚风来信</h5><p>都市 · 1小时42分</p></div><span class="yr">2025</span></div>
+                  <div class="actor-row"><img src="poster-06.svg" alt=""><div><h5>城市微光</h5><p>剧情 · 1小时36分</p></div><span class="yr">2024</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="copy reveal d1">
+        <p class="eyebrow">Actor Timeline</p>
+        <h2 class="title">喜欢一个演员，<br>就想看完 TA 的<em>全部</em>。</h2>
+        <p class="lead">在详情页点击演员头像，进入专属主页。顶部是人物资料与数据概览，下面用时间轴把作品按年份串起来，作品脉络一目了然。</p>
+        <div class="points">
+          <div class="point"><span class="num">01</span><div><h4>资料与数据一屏概览</h4><p>头像、简介、作品数量、均分与关注数集中展示，快速建立对演员的第一印象。</p></div></div>
+          <div class="point"><span class="num">02</span><div><h4>作品时间轴</h4><p>按年份倒序排列，每部作品都有封面、类型、时长与年份，向下滑动不断加载更多。</p></div></div>
+          <div class="point"><span class="num">03</span><div><h4>双端统一入口</h4><p>详情页演员胶囊与搜索结果中的用户都能进入演员主页，iOS 与 Android 路径完全一致。</p></div></div>
+        </div>
+        <div class="quote">“从一部片子认识一个人，再从一个人发现更多好片——内容发现的闭环，就这样自然形成。”</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 分类浏览 ================= -->
+<section class="section" id="browse" style="padding-top:20px">
+  <div class="wrap">
+    <div class="showcase">
+      <div class="visual reveal">
+        <div class="glow"></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="cat-screen">
+              <div class="cat-head"><h3>分类浏览</h3><span style="font-size:9px;color:rgba(255,255,255,.4)">共 2,480 部</span></div>
+              <div class="cat-search">搜索片名、演员或标签…</div>
+              <div class="cat-chips"><span class="on">全部</span><span>剧情</span><span>都市</span><span>文艺</span><span>悬疑</span><span>4K</span></div>
+              <div class="cat-grid">
+                <div class="cat-card"><div class="poster"><img src="poster-01.svg" alt=""></div><h5>午夜光影</h5><span class="actor">林晚 · 8.9</span></div>
+                <div class="cat-card"><div class="poster"><img src="poster-02.svg" alt=""></div><h5>晚风来信</h5><span class="actor">苏念 · 8.6</span></div>
+                <div class="cat-card"><div class="poster"><img src="poster-03.svg" alt=""></div><h5>雾色将明</h5><span class="actor">江屿 · 9.1</span></div>
+                <div class="cat-card"><div class="poster"><img src="poster-04.svg" alt=""></div><h5>潮汐之间</h5><span class="actor">陈曦 · 8.7</span></div>
+                <div class="cat-card"><div class="poster"><img src="poster-05.svg" alt=""></div><h5>霓虹尽头</h5><span class="actor">周舟 · 8.5</span></div>
+                <div class="cat-card"><div class="poster"><img src="poster-06.svg" alt=""></div><h5>城市微光</h5><span class="actor">林晚 · 8.4</span></div>
+              </div>
+              <div class="tabbar">
+                <div class="on"><i></i>首页</div><div><i></i>分类</div><div><i></i>搜索</div><div><i></i>我的</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="copy reveal d1">
+        <p class="eyebrow">Browse &amp; Search</p>
+        <h2 class="title">想看的片子，<br><em>三步</em>之内找到。</h2>
+        <p class="lead">分类、筛选、排序与热搜组合成一套顺手的发现系统。不用漫无目的地翻，也能遇到下一部想看的作品。</p>
+        <div class="points">
+          <div class="point"><span class="num">01</span><div><h4>分类与板块清晰分层</h4><p>一级分类与二级板块完整呈现，标签胶囊横向切换，筛选条件随时可见、一键重置。</p></div></div>
+          <div class="point"><span class="num">02</span><div><h4>排序方式按需切换</h4><p>最新、最热、最多播放、最多喜欢等排序方式，配合筛选快速收敛结果。</p></div></div>
+          <div class="point"><span class="num">03</span><div><h4>热搜榜紧跟热点</h4><p>搜索页展示实时热搜关键词，不知道看什么的时候，跟着榜单点开就好。</p></div></div>
+        </div>
+        <div class="quote">“好的发现体验，不是把内容堆满屏幕，而是在你想看的时候，刚好把合适的片子递到面前。”</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 播放器 ================= -->
+<section class="section" id="player" style="padding-top:20px">
+  <div class="wrap">
+    <div class="showcase rev">
+      <div class="visual reveal">
+        <div class="glow"></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="player-screen">
+              <div class="statusbar"><span>9:41</span><span class="icons"><i></i><i></i><i></i></span></div>
+              <div class="p-video" style="background-image:url('poster-05.svg')">
+                <div class="p-top"><b>午夜光影 · 第 1 集</b><span class="p-badge">4K 原画</span></div>
+                <div class="p-center"><i><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></i></div>
+                <div class="p-bottom">
+                  <div class="p-bar"><i></i></div>
+                  <div class="p-ctrl"><span>12:36 / 32:48</span><span style="display:flex;gap:5px"><b>1.0x</b><b>选集</b><b>下一集</b></span></div>
+                </div>
+              </div>
+              <div class="p-info">
+                <h3>午夜光影</h3>
+                <p>2026-12-12 · 剧情 · 4K HDR · 已观看 38%</p>
+              </div>
+              <div class="p-eps">
+                <span class="on">01</span><span>02</span><span>03</span><span>04</span>
+                <span>05</span><span>06</span><span>07</span><span class="lock">08</span>
+              </div>
+              <div class="p-info" style="padding-top:14px">
+                <p style="font-size:8px;line-height:1.7;color:rgba(255,255,255,.5)">支持自动横屏、播放进度记忆、线路切换与失败重试。退出后再回来，接着上次的位置继续看。</p>
+              </div>
+              <div class="tabbar">
+                <div><i></i>首页</div><div><i></i>分类</div><div><i></i>搜索</div><div class="on"><i></i>我的</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="copy reveal d1">
+        <p class="eyebrow">Player</p>
+        <h2 class="title">按下播放，<br>剩下的交给<em>我们</em>。</h2>
+        <p class="lead">从进入播放到自动续播，每个环节都为「不打断」而设计。清晰度、倍速、选集和进度记忆，都在该出现的时候出现。</p>
+        <div class="points">
+          <div class="point"><span class="num">01</span><div><h4>4K 原画与多线路</h4><p>自动匹配可用线路与最高码率，播放异常时给出清晰原因与可操作的重试入口。</p></div></div>
+          <div class="point"><span class="num">02</span><div><h4>倍速 · 选集 · 自动转屏</h4><p>横竖屏自动切换并保持画面比例，倍速与选集随手可调，短剧跨分组自动播放下一集。</p></div></div>
+          <div class="point"><span class="num">03</span><div><h4>进度记忆与后台恢复</h4><p>自动记录上次看到的位置，切到后台或退出应用后再回来，依然能接着看。</p></div></div>
+        </div>
+        <div class="quote">“播放器最好的状态，是你几乎感觉不到它的存在——画面在，声音在，故事没有被打断。”</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================= Emby 媒体库 ================= -->
+<section class="section" id="emby" style="padding-top:20px">
+  <div class="wrap">
+    <div class="showcase">
+      <div class="visual reveal">
+        <div class="glow"></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="cat-screen">
+              <div class="cat-head"><h3>Emby 媒体库</h3><span style="font-size:9px;color:#7dffcf">● 已连接</span></div>
+              <div class="cat-search" style="justify-content:space-between"><span>我的 Emby · 192.168.1.10:8096</span><span style="color:#7dffcf">在线</span></div>
+              <div class="cat-chips"><span class="on">全部</span><span>电影</span><span>剧集</span><span>合集</span><span>最近添加</span></div>
+              <div class="cat-grid">
+                <div class="cat-card"><div class="poster"><img src="poster-03.svg" alt=""></div><h5>雾色将明</h5><span class="actor">电影 · 4K</span></div>
+                <div class="cat-card"><div class="poster"><img src="poster-05.svg" alt=""></div><h5>霓虹尽头</h5><span class="actor">剧集 · 12 集</span></div>
+                <div class="cat-card"><div class="poster"><img src="poster-01.svg" alt=""></div><h5>午夜光影</h5><span class="actor">电影 · 1080P</span></div>
+                <div class="cat-card"><div class="poster"><img src="poster-04.svg" alt=""></div><h5>潮汐之间</h5><span class="actor">电影 · 4K</span></div>
+                <div class="cat-card"><div class="poster"><img src="poster-02.svg" alt=""></div><h5>晚风来信</h5><span class="actor">剧集 · 8 集</span></div>
+                <div class="cat-card"><div class="poster"><img src="poster-06.svg" alt=""></div><h5>城市微光</h5><span class="actor">电影 · 1080P</span></div>
+              </div>
+              <div class="tabbar">
+                <div class="on"><i></i>首页</div><div><i></i>分类</div><div><i></i>搜索</div><div><i></i>我的</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="copy reveal d1">
+        <p class="eyebrow">Emby Support</p>
+        <h2 class="title">你的媒体库，<br>也能装进<em>取经阁</em>。</h2>
+        <p class="lead">除了官网内容，取经阁还支持接入你自己的 Emby 服务器。一个应用，两套片库：想刷官网推荐时刷官网，想看自己收藏的片子时切到 Emby，互不干扰。</p>
+        <div class="points">
+          <div class="point"><span class="num">01</span><div><h4>填写地址即可连接</h4><p>输入 Emby 服务器地址与账号，连接成功后即可在应用内浏览电影、剧集与合集，无需额外客户端。</p></div></div>
+          <div class="point"><span class="num">02</span><div><h4>熟悉的浏览体验</h4><p>媒体库沿用同一套海报墙、分类筛选与详情页设计，点开就是熟悉的满幅头图与播放按钮。</p></div></div>
+          <div class="point"><span class="num">03</span><div><h4>独立片库，互不打扰</h4><p>Emby 内容与官网内容分区展示，收藏、历史与播放进度各自保存，切换片库不会串数据。</p></div></div>
+        </div>
+        <div class="quote">“官网是发现，Emby 是归属。两者都在一个应用里，才算真正顺手的观影入口。”</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 海报墙 ================= -->
+<section class="section" id="wall" style="padding-top:30px">
+  <div class="wrap">
+    <div class="section-head center reveal">
+      <p class="eyebrow">Poster Wall</p>
+      <h2 class="title">每一张封面，<br>都是一次<em>心动</em>的预告。</h2>
+      <p class="lead">双列大卡片把海报的质感完整保留。悬停或长按，查看片名、评分与简介——像翻一本会发光的电影杂志。</p>
+    </div>
+    <div class="wall">
+      <article class="wall-card reveal"><span class="wall-badge">4K</span><img src="poster-01.svg" alt="午夜光影"><div class="wall-info"><h4>午夜光影</h4><p>★ 8.9 · 剧情 · 1小时49分</p></div></article>
+      <article class="wall-card reveal d1"><span class="wall-badge">热播</span><img src="poster-02.svg" alt="晚风来信"><div class="wall-info"><h4>晚风来信</h4><p>★ 8.6 · 都市 · 1小时42分</p></div></article>
+      <article class="wall-card reveal d2"><span class="wall-badge">新片</span><img src="poster-03.svg" alt="雾色将明"><div class="wall-info"><h4>雾色将明</h4><p>★ 9.1 · 文艺 · 2小时06分</p></div></article>
+      <article class="wall-card reveal d3"><span class="wall-badge">4K</span><img src="poster-04.svg" alt="潮汐之间"><div class="wall-info"><h4>潮汐之间</h4><p>★ 8.7 · 剧情 · 1小时58分</p></div></article>
+      <article class="wall-card reveal d4"><span class="wall-badge">精选</span><img src="poster-05.svg" alt="霓虹尽头"><div class="wall-info"><h4>霓虹尽头</h4><p>★ 8.5 · 悬疑 · 1小时51分</p></div></article>
+      <article class="wall-card reveal d5"><span class="wall-badge">口碑</span><img src="poster-06.svg" alt="城市微光"><div class="wall-info"><h4>城市微光</h4><p>★ 8.4 · 剧情 · 1小时36分</p></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 界面一览 ================= -->
+<section class="section" id="gallery" style="padding-top:20px">
+  <div class="wrap">
+    <div class="section-head center reveal">
+      <p class="eyebrow">Gallery</p>
+      <h2 class="title">六个界面，<em>同一种</em>心动。</h2>
+      <p class="lead">从首页到片单，从搜索到写真，界面语言一以贯之：深色底、通透卡片、克制的渐变与恰到好处的留白。</p>
+    </div>
+
+    <div class="gallery">
+      <div class="gitem reveal">
+        <div class="phone"><div class="screen"><div class="mini">
+          <div class="statusbar" style="padding:16px 6px 6px"><span>9:41</span><span class="icons"><i></i><i></i><i></i></span></div>
+          <div class="mini-head"><b>发现</b><span>今日更新 36 部</span></div>
+          <div class="mini-chips"><span class="on">推荐</span><span>最新</span><span>热播</span><span>4K</span></div>
+          <div class="mini-grid">
+            <div class="mini-card"><div class="p"><img src="poster-01.svg" alt=""></div><h6>午夜光影</h6><p>★ 8.9 · 林晚</p></div>
+            <div class="mini-card"><div class="p"><img src="poster-02.svg" alt=""></div><h6>晚风来信</h6><p>★ 8.6 · 苏念</p></div>
+            <div class="mini-card"><div class="p"><img src="poster-03.svg" alt=""></div><h6>雾色将明</h6><p>★ 9.1 · 江屿</p></div>
+            <div class="mini-card"><div class="p"><img src="poster-04.svg" alt=""></div><h6>潮汐之间</h6><p>★ 8.7 · 陈曦</p></div>
+          </div>
+          <div class="tabbar"><div class="on"><i></i>首页</div><div><i></i>分类</div><div><i></i>搜索</div><div><i></i>我的</div></div>
+        </div></div></div>
+        <div class="gcap"><h4>首页发现</h4><p>双列大卡片，海报、片名、演员与评分同时呈现</p></div>
+      </div>
+
+      <div class="gitem reveal d1">
+        <div class="phone"><div class="screen"><div class="mini">
+          <div class="statusbar" style="padding:16px 6px 6px"><span>9:41</span><span class="icons"><i></i><i></i><i></i></span></div>
+          <div class="mini-head"><b>搜索</b><span>热搜榜</span></div>
+          <div class="cat-search" style="height:28px;margin-bottom:10px">午夜光影</div>
+          <div class="mini-chips"><span class="on">全部</span><span>影片</span><span>演员</span><span>创作者</span></div>
+          <div class="hot-list">
+            <div class="hot-row"><b>1</b><img src="poster-01.svg" alt=""><span>午夜光影</span><i>12.4w</i></div>
+            <div class="hot-row"><b>2</b><img src="poster-03.svg" alt=""><span>雾色将明</span><i>9.8w</i></div>
+            <div class="hot-row"><b>3</b><img src="poster-05.svg" alt=""><span>霓虹尽头</span><i>8.6w</i></div>
+            <div class="hot-row"><b>4</b><img src="poster-02.svg" alt=""><span>晚风来信</span><i>7.2w</i></div>
+            <div class="hot-row"><b>5</b><img src="poster-04.svg" alt=""><span>潮汐之间</span><i>6.5w</i></div>
+          </div>
+          <div class="tabbar"><div><i></i>首页</div><div><i></i>分类</div><div class="on"><i></i>搜索</div><div><i></i>我的</div></div>
+        </div></div></div>
+        <div class="gcap"><h4>搜索与热搜</h4><p>关键词直达，热搜榜告诉你大家正在看什么</p></div>
+      </div>
+
+      <div class="gitem reveal d2">
+        <div class="phone"><div class="screen"><div class="player-screen">
+          <div class="statusbar" style="padding:16px 14px 6px"><span>9:41</span><span class="icons"><i></i><i></i><i></i></span></div>
+          <div class="p-video" style="height:132px;margin-top:6px;background-image:url('poster-06.svg')">
+            <div class="p-top"><b>雾色将明</b><span class="p-badge">4K</span></div>
+            <div class="p-center"><i style="width:40px;height:40px"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></i></div>
+            <div class="p-bottom"><div class="p-bar"><i style="width:56%"></i></div><div class="p-ctrl"><span>24:10 / 43:05</span><span style="display:flex;gap:4px"><b>1.5x</b><b>选集</b></span></div></div>
+          </div>
+          <div class="p-info"><h3>雾色将明</h3><p>2026-12-10 · 文艺 · 4K 原画</p></div>
+          <div class="p-eps" style="grid-template-columns:repeat(3,1fr);padding:10px 14px 0"><span class="on">第 1 集</span><span>第 2 集</span><span>第 3 集</span><span>第 4 集</span><span>第 5 集</span><span class="lock">第 6 集</span></div>
+          <div class="tabbar"><div><i></i>首页</div><div><i></i>分类</div><div><i></i>搜索</div><div class="on"><i></i>我的</div></div>
+        </div></div></div>
+        <div class="gcap"><h4>沉浸播放器</h4><p>4K、倍速、选集与进度记忆，画面不被打断</p></div>
+      </div>
+
+      <div class="gitem reveal">
+        <div class="phone"><div class="screen"><div class="mini">
+          <div class="statusbar" style="padding:16px 6px 6px"><span>9:41</span><span class="icons"><i></i><i></i><i></i></span></div>
+          <div class="mini-head"><b>我的片单</b><span>24 部</span></div>
+          <div class="mini-chips"><span class="on">收藏</span><span>历史</span><span>稍后看</span></div>
+          <div class="lib-row"><img src="poster-01.svg" alt=""><div style="flex:1;min-width:0"><h6>午夜光影</h6><p>看到 38% · 1小时49分</p><div class="bar"><i style="width:38%"></i></div></div></div>
+          <div class="lib-row"><img src="poster-04.svg" alt=""><div style="flex:1;min-width:0"><h6>潮汐之间</h6><p>看到 72% · 1小时58分</p><div class="bar"><i style="width:72%"></i></div></div></div>
+          <div class="lib-row"><img src="poster-02.svg" alt=""><div style="flex:1;min-width:0"><h6>晚风来信</h6><p>已看完 · 1小时42分</p><div class="bar"><i style="width:100%"></i></div></div></div>
+          <div class="lib-row"><img src="poster-05.svg" alt=""><div style="flex:1;min-width:0"><h6>霓虹尽头</h6><p>看到 12% · 1小时51分</p><div class="bar"><i style="width:12%"></i></div></div></div>
+          <div class="tabbar"><div><i></i>首页</div><div><i></i>分类</div><div><i></i>搜索</div><div class="on"><i></i>我的</div></div>
+        </div></div></div>
+        <div class="gcap"><h4>我的片单</h4><p>收藏与历史集中管理，支持拖动排序</p></div>
+      </div>
+
+      <div class="gitem reveal d1">
+        <div class="phone"><div class="screen"><div class="mini">
+          <div class="statusbar" style="padding:16px 6px 6px"><span>9:41</span><span class="icons"><i></i><i></i><i></i></span></div>
+          <div class="mini-head"><b>社区</b><span>关注 · 推荐</span></div>
+          <div class="mini-chips"><span class="on">最新</span><span>官方</span><span>宝藏</span><span>反差</span></div>
+          <div class="post-row"><img src="avatar-1.svg" alt=""><div style="flex:1;min-width:0"><h6>林晚</h6><p>今晚的拍摄花絮，城市夜景和晚风都刚刚好。</p><div class="post-imgs"><img src="poster-01.svg" alt=""><img src="poster-02.svg" alt=""><img src="poster-06.svg" alt=""></div></div></div>
+          <div class="post-row"><img src="avatar-3.svg" alt=""><div style="flex:1;min-width:0"><h6>江屿</h6><p>新片《雾色将明》定档，感谢每一位等待的朋友。</p></div></div>
+          <div class="post-row"><img src="avatar-5.svg" alt=""><div style="flex:1;min-width:0"><h6>周舟</h6><p>周末片单整理好了，评论区告诉我你在看哪部。</p></div></div>
+          <div class="tabbar"><div><i></i>首页</div><div><i></i>社区</div><div><i></i>搜索</div><div><i></i>我的</div></div>
+        </div></div></div>
+        <div class="gcap"><h4>社区与创作者</h4><p>图文动态、多图卡片与创作者主页</p></div>
+      </div>
+
+      <div class="gitem reveal d2">
+        <div class="phone"><div class="screen"><div class="mini">
+          <div class="statusbar" style="padding:16px 6px 6px"><span>9:41</span><span class="icons"><i></i><i></i><i></i></span></div>
+          <div class="mini-head"><b>唯美写真</b><span>精选图集</span></div>
+          <div class="mini-chips"><span class="on">全部</span><span>都市</span><span>自然</span><span>胶片</span></div>
+          <div class="mini-grid">
+            <div class="mini-card"><div class="p" style="height:104px"><img src="poster-06.svg" alt=""></div><h6>夏日花火</h6><p>24 张 · 8.8</p></div>
+            <div class="mini-card"><div class="p" style="height:104px"><img src="poster-03.svg" alt=""></div><h6>雾中来信</h6><p>18 张 · 8.6</p></div>
+            <div class="mini-card"><div class="p" style="height:104px"><img src="poster-04.svg" alt=""></div><h6>海岸线</h6><p>32 张 · 8.9</p></div>
+            <div class="mini-card"><div class="p" style="height:104px"><img src="poster-05.svg" alt=""></div><h6>霓虹夜行</h6><p>27 张 · 8.7</p></div>
+          </div>
+          <div class="tabbar"><div><i></i>首页</div><div><i></i>分类</div><div><i></i>搜索</div><div><i></i>我的</div></div>
+        </div></div></div>
+        <div class="gcap"><h4>唯美写真</h4><p>高清图集按主题浏览，大图预览更沉浸</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 设计细节 ================= -->
+<section class="section" id="details" style="padding-top:20px">
+  <div class="wrap">
+    <div class="section-head center reveal">
+      <p class="eyebrow">Craft</p>
+      <h2 class="title">好看，也经得起<em>细看</em>。</h2>
+      <p class="lead">很多体验说不清哪里好，但用起来就是顺手。它们藏在每一个圆角、每一段动效和每一次点击反馈里。</p>
+    </div>
+    <div class="pills reveal">
+      <span>满幅海报头图</span><span>居中大标题</span><span>渐变播放胶囊</span><span>圆形操作键</span><span>整页流光骨架屏</span><span>可展开简介</span><span>数据胶囊</span><span>圆形演员头像</span><span>相似作品横卡</span><span>双列大卡片</span><span>左缘滑动返回</span><span>深色沉浸配色</span><span>品牌粉紫渐变</span><span>自动横屏</span><span>进度记忆</span><span>失败重试与原因定位</span><span>拖动排序</span><span>清空二次确认</span><span>空状态引导</span><span>热搜榜</span>
+    </div>
+    <div class="principles">
+      <div class="principle reveal"><b>层次先于装饰</b><p>先让信息的主次关系清晰，再用光影和渐变做点缀。海报、标题、操作与信息区各有自己的位置，互不抢戏。</p></div>
+      <div class="principle reveal d1"><b>手感先于数量</b><p>与其堆叠功能入口，不如把高频操作放在拇指够得到的地方。每一次点击都有明确反馈，每一步都能轻松返回。</p></div>
+      <div class="principle reveal d2"><b>稳定先于炫技</b><p>加载有骨架、失败有原因、重试有出口。动画服务于理解，而不是制造等待。双端体验保持一致，不让人重新学习。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 版本历程 ================= -->
+<section class="section" id="timeline" style="padding-top:20px">
+  <div class="wrap">
+    <div class="section-head center reveal">
+      <p class="eyebrow">Changelog</p>
+      <h2 class="title">一路打磨，<br>每一步都算<em>数</em>。</h2>
+      <p class="lead">从内容接入到界面重构，版本记录里写满的是对细节的执拗。以下是最新一轮的更新亮点。</p>
+    </div>
+    <div class="timeline">
+      <div class="tl-item reveal">
+        <span class="ver">Emby <em>媒体库支持 · 双端同步</em></span>
+        <h4>接入你自己的 Emby 服务器</h4>
+        <p>支持填写 Emby 地址与账号接入自有媒体库，电影、剧集海报墙与详情页沿用同一套设计，与官网内容分区展示、进度独立保存。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="ver">v4.3.32 <em>build 497 · 当前版本</em></span>
+        <h4>整页流光骨架屏</h4>
+        <p>详情页加载骨架按新版布局重写，占位从海报一直延伸到相似作品，流光覆盖整屏，等待过程更有节奏。</p>
+      </div>
+      <div class="tl-item reveal d1">
+        <span class="ver">v4.3.31 <em>build 496</em></span>
+        <h4>精简详情页底部</h4>
+        <p>移除详情页底部刷新按钮，下滑浏览更连贯，返回顶部与重新进入都更自然。</p>
+      </div>
+      <div class="tl-item reveal d1">
+        <span class="ver">v4.3.30 <em>build 495</em></span>
+        <h4>双端详情页全新改版</h4>
+        <p>满幅海报、居中标题、渐变播放胶囊、圆形操作键、数据行、可展开简介、圆形演员头像与相似作品横卡一次性上线，iOS 与 Android 同步换新。</p>
+      </div>
+      <div class="tl-item reveal d2">
+        <span class="ver">v4.3.29 <em>build 494</em></span>
+        <h4>双列浏览与搜索升级</h4>
+        <p>官网影片列表改为双列大卡片；搜索页接入分类筛选、排序与热搜；收藏支持拖动排序，历史支持清空确认，分享卡可导出到分享面板。</p>
+      </div>
+      <div class="tl-item reveal d2">
+        <span class="ver">v4.3.28 <em>build 493</em></span>
+        <h4>演员主页时间轴</h4>
+        <p>新增演员主页：资料、作品时间轴与分页加载；详情页演员胶囊和搜索结果均可直达。</p>
+      </div>
+      <div class="tl-item reveal d3">
+        <span class="ver">v4.3.17 <em>build 482</em></span>
+        <h4>社区与创作者宝藏</h4>
+        <p>社区板块全面接入，多图卡片与详情大图灯箱上线；创作者列表与主页支持简介、照片、作品分页浏览。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 品牌收尾 ================= -->
+<section class="section" id="brand" style="padding-top:30px">
+  <div class="wrap">
+    <div class="brand-card reveal">
+      <img class="bgimg" src="art-hero.svg" alt="">
+      <img class="app" src="icon-512.png" alt="取经阁">
+      <h2>把每一部好片，<br><em>留在掌心。</em></h2>
+      <p>取经阁 会继续在细节上打磨：更顺手的浏览、更沉浸的播放、更完整的双端体验。感谢每一位愿意停下来细看的人。</p>
+      <div class="brand-meta">
+        <span>iOS &amp; Android 双端同步</span>
+        <span>支持 Emby 媒体库</span>
+        <span>当前版本 v4.3.32 · build 497</span>
+        <span>深色沉浸界面</span>
+      </div>
+      <div class="brand-tg">
+        <a class="tg-btn" href="https://t.me/qujinge" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.4 18.7 19c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 12.4l-4.8-1.5c-1-.3-1.1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.4z"/></svg>
+          加入 Telegram 群聊
+          <small>@qujinge</small>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="flogo"><img src="icon-512.png" alt="">取经阁</div>
+    <div>把每一部好片，留在掌心。</div>
+    <div class="foot-tg">交流与反馈：<a href="https://t.me/qujinge" target="_blank" rel="noopener">Telegram 群聊 @qujinge</a></div>
+    <small>本页面为应用功能与设计展示，页面中的片名、人物、评分与界面内容均为演示示例，仅用于说明产品体验。应用内容来自公开网络，仅供个人学习与交流使用。</small>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var nav = document.getElementById('nav');
+  var bar = document.getElementById('bar');
+  var heroBg = document.getElementById('heroBg');
+
+  function onScroll(){
+    var y = window.scrollY || document.documentElement.scrollTop;
+    if (nav) nav.classList.toggle('scrolled', y > 24);
+    if (bar) {
+      var h = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = (h > 0 ? Math.min(100, (y / h) * 100) : 0) + '%';
+    }
+    if (heroBg) {
+      var t = Math.min(y, window.innerHeight);
+      heroBg.style.transform = 'scale(1.06) translateY(' + (t * 0.12) + 'px)';
+    }
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  // 滚动显现
+  var els = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, {threshold:0.12, rootMargin:'0px 0px -40px 0px'});
+    els.forEach(function(el){ io.observe(el); });
+  } else {
+    els.forEach(function(el){ el.classList.add('in'); });
+  }
+
+  // 卡片柔光跟随鼠标
+  document.querySelectorAll('.fcard').forEach(function(card){
+    card.addEventListener('mousemove', function(e){
+      var r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+      card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+    });
+  });
+
+  // 海报墙轻微倾斜
+  document.querySelectorAll('.wall-card').forEach(function(card){
+    card.addEventListener('mousemove', function(e){
+      var r = card.getBoundingClientRect();
+      var rx = ((e.clientY - r.top) / r.height - .5) * -8;
+      var ry = ((e.clientX - r.left) / r.width - .5) * 8;
+      card.style.transform = 'translateY(-10px) perspective(900px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
+    });
+    card.addEventListener('mouseleave', function(){ card.style.transform = ''; });
+  });
+})();
+</script>
+</body>
+</html>
